@@ -1,0 +1,92 @@
+package config
+
+import (
+	"errors"
+	"fmt"
+	"os"
+)
+
+// Config holds runtime configuration for etims-mcp.
+type Config struct {
+	Driver       string
+	Environment  string // sandbox | production
+	KRAPIN       string
+	BranchID     string
+	DeviceSerial string
+	DBPath       string
+	HMACSecret   []byte
+	Simulated    bool
+	AllowProd    bool
+}
+
+// ErrMissingSecret is returned when production mode requires a secret that is
+// absent or too weak.
+var ErrMissingSecret = errors.New("production mode requires a 32+ byte ETIMS_HMAC_SECRET")
+
+// Load reads configuration from environment variables with safe defaults for
+// sandbox operation. It never invents secrets.
+func Load() (*Config, error) {
+	env := os.Getenv("ETIMS_ENV")
+	if env == "" {
+		env = "sandbox"
+	}
+	if env != "sandbox" && env != "production" {
+		return nil, fmt.Errorf("invalid ETIMS_ENV %q: expected sandbox or production", env)
+	}
+
+	allowProd := os.Getenv("ETIMS_ALLOW_PROD") == "1" || os.Getenv("ETIMS_ALLOW_PRODUCTION") == "1"
+
+	secret := os.Getenv("ETIMS_HMAC_SECRET")
+	if env == "production" {
+		if !allowProd {
+			return nil, errors.New("refusing to start in production mode without ETIMS_ALLOW_PROD=1")
+		}
+		if len(secret) < 32 {
+			return nil, ErrMissingSecret
+		}
+	}
+
+	driver := os.Getenv("ETIMS_DRIVER")
+	if driver == "" {
+		driver = "simulated"
+	}
+
+	return &Config{
+		Driver:       driver,
+		Environment:  env,
+		KRAPIN:       os.Getenv("ETIMS_KRA_PIN"),
+		BranchID:     os.Getenv("ETIMS_BRANCH_ID"),
+		DeviceSerial: os.Getenv("ETIMS_DEVICE_SERIAL"),
+		DBPath:       os.Getenv("ETIMS_DB_PATH"),
+		HMACSecret:   []byte(secret),
+		Simulated:    os.Getenv("ETIMS_SIMULATED") == "1",
+		AllowProd:    allowProd,
+	}, nil
+}
+
+// RequireSecret returns an error if no HMAC secret is configured. Every write
+// tool must have a non-empty secret in production; sandbox simulations may
+// run without one but are explicitly labeled.
+func (c *Config) RequireSecret() error {
+	if len(c.HMACSecret) == 0 {
+		return errors.New("ETIMS_HMAC_SECRET is required")
+	}
+	return nil
+}
+
+// Validate enforces cross-field constraints.
+func (c *Config) Validate() error {
+	if c.Environment == "production" && !c.AllowProd {
+		return errors.New("production mode requires ETIMS_ALLOW_PROD=1")
+	}
+	if c.Environment == "production" && len(c.HMACSecret) < 32 {
+		return ErrMissingSecret
+	}
+	if c.KRAPIN == "" {
+		return errors.New("ETIMS_KRA_PIN is required")
+	}
+	if c.BranchID == "" {
+		return errors.New("ETIMS_BRANCH_ID is required")
+	}
+	return nil
+}
