@@ -5,9 +5,11 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
+	"os/signal"
 	"regexp"
+	"syscall"
 
 	"github.com/bigwalkdoe/etims-mcp/internal/config"
 	"github.com/bigwalkdoe/etims-mcp/internal/driver"
@@ -320,38 +322,60 @@ func openStore(cfg *config.Config) store.Store {
 	}
 	st, err := store.Open(context.Background(), path)
 	if err != nil {
-		log.Fatalf("store open error: %v", err)
+		slog.Error("store open error", "err", err)
+		os.Exit(1)
 	}
 	return st
 }
 
+const version = "0.2.0"
+
 func main() {
 	useStdio := flag.Bool("stdio", true, "Run MCP server over stdio")
 	allowProd := flag.Bool("allow-prod", false, "Allow live KRA production submissions")
+	showVersion := flag.Bool("version", false, "Print version and exit")
 	flag.Parse()
+
+	if *showVersion {
+		println("etims-mcp", version)
+		return
+	}
+
+	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	slog.SetDefault(logger)
 
 	cfg, err := config.Load()
 	if err != nil {
-		log.Fatalf("configuration error: %v", err)
+		logger.Error("configuration error", "err", err)
+		os.Exit(1)
 	}
 	if *allowProd {
 		cfg.AllowProd = true
 	}
 	if err := cfg.Validate(); err != nil {
-		log.Fatalf("configuration error: %v", err)
+		logger.Error("configuration error", "err", err)
+		os.Exit(1)
 	}
 
 	drv := newDriver(cfg)
 	st := openStore(cfg)
-	defer st.Close()
 
 	invSvc := service.New(cfg, drv, st)
 	cnSvc := service.NewCreditNote(cfg, drv, st)
 	s := Server(cfg, invSvc, cnSvc, drv)
 
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+
 	if *useStdio {
+		logger.Info("starting etims-mcp", "version", version, "driver", cfg.Driver, "env", cfg.Environment)
 		if err := server.ServeStdio(s); err != nil {
-			log.Fatalf("stdio server error: %v", err)
+			logger.Error("stdio server error", "err", err)
+			st.Close()
+			os.Exit(1)
 		}
 	}
+	<-ctx.Done()
+	logger.Info("shutting down")
+	st.Close()
 }
