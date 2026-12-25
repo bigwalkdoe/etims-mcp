@@ -15,34 +15,22 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
-      - run: go build ./...
-      - run: go vet ./...
-      - run: go test ./...
-      - run: go test -race ./...
-EOF
-mkdir -p .github/workflows && mv /tmp/ci.yml .github/workflows/ci.yml 2>/dev/null; mkdir -p .github/workflows && cat > .github/workflows/ci.yml <<'EOF'
-name: ci
+          go-version: '1.26.0'
+      - name: Build
+        run: go build ./...
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test ./...
+      - name: Test (race)
+        run: go test -race ./...
 
-on:
-  push:
-    branches: [main]
-  pull_request:
-
-permissions:
-  contents: read
-
-jobs:
-  build-test:
+  gitleaks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
-      - run: go build ./...
-      - run: go vet ./...
-      - run: go test ./...
-      - run: go test -race ./...
-EOF
-git add .github && git commit -q -m "Add CI workflow (build, vet, test, race)" && echo done
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

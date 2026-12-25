@@ -1,6 +1,6 @@
 module github.com/bigwalkdoe/etims-mcp
 
-go 1.27.5
+go 1.26.0
 
 require (
 	github.com/google/uuid v1.6.0

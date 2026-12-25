@@ -1,0 +1,7 @@
+title = "gitleaks config for etims-mcp"
+
+[allowlist]
+description = "Allowlisted paths"
+paths = [
+  '''clients/.*\.example\.json$''',
+]
