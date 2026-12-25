@@ -11,6 +11,7 @@ import (
 
 	"github.com/bigwalkdoe/etims-mcp/internal/config"
 	"github.com/bigwalkdoe/etims-mcp/internal/driver"
+	digitax "github.com/bigwalkdoe/etims-mcp/internal/driver/digitax"
 	oscu "github.com/bigwalkdoe/etims-mcp/internal/driver/oscu"
 	"github.com/bigwalkdoe/etims-mcp/internal/driver/simulated"
 	"github.com/bigwalkdoe/etims-mcp/internal/service"
@@ -300,6 +301,11 @@ func newDriver(cfg *config.Config) driver.Driver {
 			DeviceSerial: os.Getenv("ETIMS_DEVICE_SERIAL"),
 			CMCKey:       os.Getenv("ETIMS_CMC_KEY"),
 			Environment:  cfg.Environment,
+		})
+	case "digitax":
+		return digitax.New(digitax.Config{
+			APIKey:      os.Getenv("ETIMS_DIGITAX_API_KEY"),
+			Environment: cfg.Environment,
 		})
 	default:
 		// digitax is not wired yet; fail closed.
