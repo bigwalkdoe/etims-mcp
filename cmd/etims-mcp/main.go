@@ -34,7 +34,7 @@ type InvoicePayload struct {
 // Server builds the MCP server. A nil service means fiscal write tools fail
 // closed.
 func Server(cfg *config.Config, invSvc *service.InvoiceService, cnSvc *service.CreditNoteService, itemSvc *service.ItemService, drv driver.Driver) *server.MCPServer {
-	s := server.NewMCPServer("etims-mcp", "0.1.0")
+	s := server.NewMCPServer("etims-mcp", version)
 
 	s.AddTool(mcp.NewTool("verify_kra_pin",
 		mcp.WithDescription("Validate a Kenyan KRA PIN via the configured driver."),
