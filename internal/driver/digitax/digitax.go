@@ -20,8 +20,9 @@ type Config struct {
 
 // Driver implements the DigiTax Kenya API.
 type Driver struct {
-	cfg    Config
-	client *http.Client
+	cfg             Config
+	client          *http.Client
+	baseURLOverride string
 }
 
 // New creates a DigiTax driver.
@@ -30,6 +31,9 @@ func New(cfg Config) *Driver {
 }
 
 func (d *Driver) baseURL() string {
+	if d.baseURLOverride != "" {
+		return d.baseURLOverride
+	}
 	return "https://api.digitax.tech/ke/v2"
 }
 
