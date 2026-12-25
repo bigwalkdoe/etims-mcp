@@ -81,6 +81,13 @@ func TestValidateMissingPIN(t *testing.T) {
 	}
 }
 
+func TestValidateInvalidPINFormat(t *testing.T) {
+	cfg := &Config{Environment: "sandbox", Driver: "simulated", KRAPIN: "bad", BranchID: "00", HMACSecret: []byte("01234567890123456789012345678901")}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("expected error for invalid KRA PIN format")
+	}
+}
+
 func TestValidateInvalidDriver(t *testing.T) {
 	cfg := &Config{Environment: "sandbox", Driver: "bogus", KRAPIN: "P051234567X", BranchID: "00", HMACSecret: []byte("01234567890123456789012345678901")}
 	if err := cfg.Validate(); err == nil {

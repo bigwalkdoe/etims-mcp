@@ -320,7 +320,7 @@ func openStore(cfg *config.Config) store.Store {
 	return st
 }
 
-const version = "0.2.0"
+var version = "dev"
 
 func main() {
 	useStdio := flag.Bool("stdio", true, "Run MCP server over stdio")
