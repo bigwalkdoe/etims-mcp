@@ -214,7 +214,7 @@ func TestHandleGenerateInvoiceIdempotentReplay(t *testing.T) {
 
 func TestServerBuildsWithoutDriver(t *testing.T) {
 	cfg := mustConfigWithSecret(t)
-	s := Server(cfg, nil, nil)
+	s := Server(cfg, nil, nil, nil)
 	if s == nil {
 		t.Fatal("expected non-nil server")
 	}
