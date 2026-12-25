@@ -23,9 +23,10 @@ type Config struct {
 
 // Driver implements the KRA OSCU v2.0 device protocol.
 type Driver struct {
-	cfg    Config
-	client *http.Client
-	cmcKey string
+	cfg             Config
+	client          *http.Client
+	cmcKey          string
+	baseURLOverride string
 }
 
 // New creates an OSCU driver. The cmcKey is taken from cfg.CMCKey or, if empty,
@@ -35,15 +36,25 @@ func New(cfg Config) *Driver {
 	if cfg.Environment == "sandbox" {
 		base = "https://etims-api-sbx.kra.go.ke/etims-api"
 	}
-	_ = base
 	return &Driver{
-		cfg:    cfg,
-		client: &http.Client{Timeout: 30 * time.Second},
-		cmcKey: cfg.CMCKey,
+		cfg:             cfg,
+		client:          &http.Client{Timeout: 30 * time.Second},
+		cmcKey:          cfg.CMCKey,
+		baseURLOverride: base,
 	}
 }
 
+// NewWithBaseURL creates a driver pointed at a custom base URL (for tests).
+func NewWithBaseURL(cfg Config, base string) *Driver {
+	d := New(cfg)
+	d.baseURLOverride = base
+	return d
+}
+
 func (d *Driver) baseURL() string {
+	if d.baseURLOverride != "" {
+		return d.baseURLOverride
+	}
 	if d.cfg.Environment == "sandbox" {
 		return "https://etims-api-sbx.kra.go.ke/etims-api"
 	}
@@ -69,8 +80,20 @@ func (d *Driver) ensureCMCKey(ctx context.Context) (string, error) {
 			} `json:"info"`
 		} `json:"data"`
 	}
-	if err := d.post(ctx, "/selectInitOsdcInfo", body, &resp); err != nil {
+	b, _ := json.Marshal(body)
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, d.baseURL()+"/selectInitOsdcInfo", bytes.NewReader(b))
+	if err != nil {
 		return "", err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	httpResp, err := d.client.Do(req)
+	if err != nil {
+		return "", fmt.Errorf("http request: %w", err)
+	}
+	defer httpResp.Body.Close()
+	rb, _ := io.ReadAll(httpResp.Body)
+	if err := json.Unmarshal(rb, &resp); err != nil {
+		return "", fmt.Errorf("decode: %w: %s", err, string(rb))
 	}
 	if resp.ResultCd != "000" {
 		return "", fmt.Errorf("device init failed: %s %s", resp.ResultCd, resp.ResultMsg)

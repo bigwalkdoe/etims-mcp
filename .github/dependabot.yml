@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+EOF
+mkdir -p .github && cat > .github/dependabot.yml <<'EOF'
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+EOF
+git add .github/dependabot.yml && git commit -q -m "Add Dependabot config for Go modules" && git push origin main 2>&1 | tail -3 && echo done
