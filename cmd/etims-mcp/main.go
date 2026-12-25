@@ -300,13 +300,13 @@ func newDriver(cfg *config.Config) driver.Driver {
 		return oscu.New(oscu.Config{
 			TIN:          cfg.KRAPIN,
 			BranchID:     cfg.BranchID,
-			DeviceSerial: os.Getenv("ETIMS_DEVICE_SERIAL"),
-			CMCKey:       os.Getenv("ETIMS_CMC_KEY"),
+			DeviceSerial: cfg.DeviceSerial,
+			CMCKey:       cfg.CMCKey,
 			Environment:  cfg.Environment,
 		})
 	case "digitax":
 		return digitax.New(digitax.Config{
-			APIKey:      os.Getenv("ETIMS_DIGITAX_API_KEY"),
+			APIKey:      cfg.DigiTaxAPIKey,
 			Environment: cfg.Environment,
 		})
 	default:

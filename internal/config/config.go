@@ -8,15 +8,17 @@ import (
 
 // Config holds runtime configuration for etims-mcp.
 type Config struct {
-	Driver       string
-	Environment  string // sandbox | production
-	KRAPIN       string
-	BranchID     string
-	DeviceSerial string
-	DBPath       string
-	HMACSecret   []byte
-	Simulated    bool
-	AllowProd    bool
+	Driver        string
+	Environment   string // sandbox | production
+	KRAPIN        string
+	BranchID      string
+	DeviceSerial  string
+	CMCKey        string
+	DigiTaxAPIKey string
+	DBPath        string
+	HMACSecret    []byte
+	Simulated     bool
+	AllowProd     bool
 }
 
 // ErrMissingSecret is returned when production mode requires a secret that is
@@ -56,15 +58,17 @@ func Load() (*Config, error) {
 	}
 
 	return &Config{
-		Driver:       driver,
-		Environment:  env,
-		KRAPIN:       os.Getenv("ETIMS_KRA_PIN"),
-		BranchID:     os.Getenv("ETIMS_BRANCH_ID"),
-		DeviceSerial: os.Getenv("ETIMS_DEVICE_SERIAL"),
-		DBPath:       os.Getenv("ETIMS_DB_PATH"),
-		HMACSecret:   []byte(secret),
-		Simulated:    os.Getenv("ETIMS_SIMULATED") == "1" || driver == "simulated",
-		AllowProd:    allowProd,
+		Driver:        driver,
+		Environment:   env,
+		KRAPIN:        os.Getenv("ETIMS_KRA_PIN"),
+		BranchID:      os.Getenv("ETIMS_BRANCH_ID"),
+		DeviceSerial:  os.Getenv("ETIMS_DEVICE_SERIAL"),
+		CMCKey:        os.Getenv("ETIMS_CMC_KEY"),
+		DigiTaxAPIKey: os.Getenv("ETIMS_DIGITAX_API_KEY"),
+		DBPath:        os.Getenv("ETIMS_DB_PATH"),
+		HMACSecret:    []byte(secret),
+		Simulated:     os.Getenv("ETIMS_SIMULATED") == "1" || driver == "simulated",
+		AllowProd:     allowProd,
 	}, nil
 }
 
@@ -91,6 +95,18 @@ func (c *Config) Validate() error {
 	}
 	if c.BranchID == "" {
 		return errors.New("ETIMS_BRANCH_ID is required")
+	}
+	switch c.Driver {
+	case "simulated", "oscu", "digitax", "none", "":
+		// ok
+	default:
+		return fmt.Errorf("invalid ETIMS_DRIVER %q: expected simulated, oscu, digitax, or none", c.Driver)
+	}
+	if c.Driver == "oscu" && c.DeviceSerial == "" {
+		return errors.New("ETIMS_DEVICE_SERIAL is required for oscu driver")
+	}
+	if c.Driver == "digitax" && c.DigiTaxAPIKey == "" {
+		return errors.New("ETIMS_DIGITAX_API_KEY is required for digitax driver")
 	}
 	return nil
 }

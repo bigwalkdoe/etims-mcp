@@ -80,3 +80,32 @@ func TestValidateMissingPIN(t *testing.T) {
 		t.Error("expected validation error for missing KRA PIN")
 	}
 }
+
+func TestValidateInvalidDriver(t *testing.T) {
+	cfg := &Config{Environment: "sandbox", Driver: "bogus", KRAPIN: "P051234567X", BranchID: "00", HMACSecret: []byte("01234567890123456789012345678901")}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("expected error for invalid driver")
+	}
+}
+
+func TestValidateOSCURequiresDeviceSerial(t *testing.T) {
+	cfg := &Config{Environment: "sandbox", Driver: "oscu", KRAPIN: "P051234567X", BranchID: "00", HMACSecret: []byte("01234567890123456789012345678901")}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("expected error for missing device serial")
+	}
+	cfg.DeviceSerial = "SERIAL"
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("unexpected: %v", err)
+	}
+}
+
+func TestValidateDigiTaxRequiresAPIKey(t *testing.T) {
+	cfg := &Config{Environment: "sandbox", Driver: "digitax", KRAPIN: "P051234567X", BranchID: "00", HMACSecret: []byte("01234567890123456789012345678901")}
+	if err := cfg.Validate(); err == nil {
+		t.Fatal("expected error for missing digitax api key")
+	}
+	cfg.DigiTaxAPIKey = "key"
+	if err := cfg.Validate(); err != nil {
+		t.Fatalf("unexpected: %v", err)
+	}
+}
