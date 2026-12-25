@@ -6,10 +6,12 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"os"
 	"regexp"
 
 	"github.com/bigwalkdoe/etims-mcp/internal/config"
 	"github.com/bigwalkdoe/etims-mcp/internal/driver"
+	oscu "github.com/bigwalkdoe/etims-mcp/internal/driver/oscu"
 	"github.com/bigwalkdoe/etims-mcp/internal/driver/simulated"
 	"github.com/bigwalkdoe/etims-mcp/internal/service"
 	"github.com/bigwalkdoe/etims-mcp/internal/store"
@@ -291,8 +293,16 @@ func newDriver(cfg *config.Config) driver.Driver {
 	switch cfg.Driver {
 	case "simulated":
 		return simulated.New()
+	case "oscu":
+		return oscu.New(oscu.Config{
+			TIN:          cfg.KRAPIN,
+			BranchID:     cfg.BranchID,
+			DeviceSerial: os.Getenv("ETIMS_DEVICE_SERIAL"),
+			CMCKey:       os.Getenv("ETIMS_CMC_KEY"),
+			Environment:  cfg.Environment,
+		})
 	default:
-		// kra_oscu and digitax are not wired yet (Task 6); fail closed.
+		// digitax is not wired yet; fail closed.
 		return nil
 	}
 }

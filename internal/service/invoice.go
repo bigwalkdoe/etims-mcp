@@ -218,6 +218,20 @@ func buildSubmission(branchID string, p *fiscal.InvoicePayload, summary fiscal.S
 			"total_taxable_base":    summary.TotalTaxableBase.String(),
 			"total_vat":             summary.TotalVAT.String(),
 			"total_payable":         summary.TotalPayable.String(),
+			"taxable_by_type": map[string]any{
+				"A": summary.TaxableByType["A"].String(),
+				"B": summary.TaxableByType["B"].String(),
+				"C": summary.TaxableByType["C"].String(),
+				"D": summary.TaxableByType["D"].String(),
+				"E": summary.TaxableByType["E"].String(),
+			},
+			"vat_by_type": map[string]any{
+				"A": summary.VATByType["A"].String(),
+				"B": summary.VATByType["B"].String(),
+				"C": summary.VATByType["C"].String(),
+				"D": summary.VATByType["D"].String(),
+				"E": summary.VATByType["E"].String(),
+			},
 		},
 	}
 }
