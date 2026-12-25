@@ -57,3 +57,20 @@ func TestSubmitInvoicePending(t *testing.T) {
 		t.Errorf("expected PENDING, got %s", res.Status)
 	}
 }
+
+func TestSubmitInvoiceFailed(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		json.NewEncoder(w).Encode(map[string]any{"status": "FAILED"})
+	}))
+	defer srv.Close()
+	d := New(Config{APIKey: "key", Environment: "sandbox"})
+	d.baseURLOverride = srv.URL
+	payload := []byte(`{"idempotency_key":"ord-3","payment_type":"01","items":[],"totals":{"total_payable":"0"}}`)
+	res, err := d.SubmitInvoice(t.Context(), payload)
+	if err != nil {
+		t.Fatalf("SubmitInvoice: %v", err)
+	}
+	if res.Status != "REJECTED" {
+		t.Errorf("expected REJECTED, got %s", res.Status)
+	}
+}
