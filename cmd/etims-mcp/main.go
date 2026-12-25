@@ -33,7 +33,7 @@ type InvoicePayload struct {
 
 // Server builds the MCP server. A nil service means fiscal write tools fail
 // closed.
-func Server(cfg *config.Config, invSvc *service.InvoiceService, cnSvc *service.CreditNoteService, drv driver.Driver) *server.MCPServer {
+func Server(cfg *config.Config, invSvc *service.InvoiceService, cnSvc *service.CreditNoteService, itemSvc *service.ItemService, drv driver.Driver) *server.MCPServer {
 	s := server.NewMCPServer("etims-mcp", "0.1.0")
 
 	s.AddTool(mcp.NewTool("verify_kra_pin",
@@ -69,7 +69,7 @@ func Server(cfg *config.Config, invSvc *service.InvoiceService, cnSvc *service.C
 		mcp.WithString("payload_json", mcp.Required(), mcp.Description("JSON item registration payload")),
 		mcp.WithBoolean("dry_run", mcp.Description("When true (default), preview only")),
 		mcp.WithString("confirmation_token", mcp.Description("HMAC token returned by dry_run=true")),
-	), handleRegisterItem(drv))
+	), handleRegisterItem(itemSvc))
 
 	s.AddTool(mcp.NewTool("generate_etims_invoice",
 		mcp.WithDescription("Preview (dry_run=true) or submit (dry_run=false) a KRA eTIMS fiscal tax invoice."),
@@ -187,8 +187,11 @@ func handlePollNotices(drv driver.Driver) server.ToolHandlerFunc {
 	}
 }
 
-func handleRegisterItem(drv driver.Driver) server.ToolHandlerFunc {
+func handleRegisterItem(svc *service.ItemService) server.ToolHandlerFunc {
 	return func(arguments map[string]interface{}) (*mcp.CallToolResult, error) {
+		if svc == nil {
+			return mcp.NewToolResultError("register_etims_item not implemented: no service configured"), nil
+		}
 		raw, ok := arguments["payload_json"].(string)
 		if !ok {
 			return mcp.NewToolResultError("missing required argument: payload_json"), nil
@@ -199,28 +202,17 @@ func handleRegisterItem(drv driver.Driver) server.ToolHandlerFunc {
 		}
 		token, _ := arguments["confirmation_token"].(string)
 		if dryRun {
-			// No guard available in this handler; emit a preview stub.
-			var payload map[string]any
-			if err := json.Unmarshal([]byte(raw), &payload); err != nil {
-				return mcp.NewToolResultError(fmt.Sprintf("invalid payload_json: %v", err)), nil
+			res, err := svc.Preview(context.Background(), []byte(raw))
+			if err != nil {
+				return mcp.NewToolResultError(err.Error()), nil
 			}
-			preview := map[string]any{
-				"status":    "DRY_RUN_PREVIEW",
-				"received":  payload,
-				"next_step": "Token issuance requires a configured HMAC secret; wire a guard in a follow-up.",
-			}
-			out, _ := json.MarshalIndent(preview, "", "  ")
+			out, _ := json.MarshalIndent(res, "", "  ")
 			return mcp.NewToolResultText(string(out)), nil
 		}
-		if drv == nil {
-			return mcp.NewToolResultError("register_etims_item not implemented: no driver configured"), nil
-		}
-		res, err := drv.RegisterItem(context.Background(), []byte(raw))
+		res, err := svc.Submit(context.Background(), []byte(raw), token)
 		if err != nil {
-			return mcp.NewToolResultError(fmt.Sprintf("register item failed: %v", err)), nil
+			return mcp.NewToolResultError(err.Error()), nil
 		}
-		// token verification is not wired here; see follow-up increment.
-		_ = token
 		out, _ := json.MarshalIndent(res, "", "  ")
 		return mcp.NewToolResultText(string(out)), nil
 	}
@@ -362,7 +354,8 @@ func main() {
 
 	invSvc := service.New(cfg, drv, st)
 	cnSvc := service.NewCreditNote(cfg, drv, st)
-	s := Server(cfg, invSvc, cnSvc, drv)
+	itemSvc := service.NewItem(cfg, drv)
+	s := Server(cfg, invSvc, cnSvc, itemSvc, drv)
 
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer cancel()
