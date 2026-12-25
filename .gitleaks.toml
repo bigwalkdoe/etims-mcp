@@ -1,0 +1,8 @@
+title = "gitleaks config for etims-mcp"
+
+[allowlist]
+paths = [
+  '''clients/.*\.example\.json''',
+]
+EOF
+git add .gitleaks.toml && git commit -q -m "Add gitleaks config" && echo done
