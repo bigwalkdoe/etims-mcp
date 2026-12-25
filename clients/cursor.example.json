@@ -1,0 +1,16 @@
+{
+  "mcpServers": {
+    "etims": {
+      "command": "/path/to/etims-mcp",
+      "args": ["--stdio"],
+      "env": {
+        "ETIMS_ENV": "sandbox",
+        "ETIMS_DRIVER": "simulated",
+        "ETIMS_KRA_PIN": "P051234567X",
+        "ETIMS_BRANCH_ID": "00",
+        "ETIMS_HMAC_SECRET": "REPLACE_WITH_32_BYTE_OR_LONGER_SECRET",
+        "ETIMS_DB_PATH": "/path/to/etims.db"
+      }
+    }
+  }
+}
