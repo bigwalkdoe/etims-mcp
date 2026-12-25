@@ -48,7 +48,11 @@ func Load() (*Config, error) {
 
 	driver := os.Getenv("ETIMS_DRIVER")
 	if driver == "" {
-		driver = "simulated"
+		if os.Getenv("ETIMS_SIMULATED") == "1" {
+			driver = "simulated"
+		} else {
+			driver = "none"
+		}
 	}
 
 	return &Config{
@@ -59,7 +63,7 @@ func Load() (*Config, error) {
 		DeviceSerial: os.Getenv("ETIMS_DEVICE_SERIAL"),
 		DBPath:       os.Getenv("ETIMS_DB_PATH"),
 		HMACSecret:   []byte(secret),
-		Simulated:    os.Getenv("ETIMS_SIMULATED") == "1",
+		Simulated:    os.Getenv("ETIMS_SIMULATED") == "1" || driver == "simulated",
 		AllowProd:    allowProd,
 	}, nil
 }

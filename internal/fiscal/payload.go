@@ -14,13 +14,13 @@ import (
 // object bound by the confirmation guard, so every field that affects the
 // issued receipt must live here.
 type InvoicePayload struct {
-	IdempotencyKey string          `json:"idempotency_key"`
-	CustomerPIN    string          `json:"customer_pin,omitempty"`
-	CustomerName   string          `json:"customer_name,omitempty"`
-	PaymentType    string          `json:"payment_type"`
-	Currency       string          `json:"currency,omitempty"`
-	ExchangeRate   json.Number     `json:"exchange_rate,omitempty"`
-	Items          []LineInput     `json:"items"`
+	IdempotencyKey string      `json:"idempotency_key"`
+	CustomerPIN    string      `json:"customer_pin,omitempty"`
+	CustomerName   string      `json:"customer_name,omitempty"`
+	PaymentType    string      `json:"payment_type"`
+	Currency       string      `json:"currency,omitempty"`
+	ExchangeRate   json.Number `json:"exchange_rate,omitempty"`
+	Items          []LineInput `json:"items"`
 }
 
 var kraPinPattern = regexp.MustCompile(`^[AP][0-9]{9}[A-Z]$`)

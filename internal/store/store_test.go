@@ -24,9 +24,9 @@ func TestReserveDistinctNumbersUnderConcurrency(t *testing.T) {
 	const n = 50
 
 	type result struct {
-		no   int64
-		id   string
-		err  error
+		no  int64
+		id  string
+		err error
 	}
 	results := make(chan result, n)
 	var wg sync.WaitGroup
@@ -184,6 +184,25 @@ func TestMarkFailedKeepsNumberConsumed(t *testing.T) {
 	}
 	if next.InvoiceNo == inv.InvoiceNo {
 		t.Errorf("reused failed invoice_no %d", inv.InvoiceNo)
+	}
+}
+
+func TestReserveNewCreatedSemantics(t *testing.T) {
+	s := openTestStore(t)
+	ctx := context.Background()
+	inv1, created, err := s.ReserveNew(ctx, "00", "k1", "h1")
+	if err != nil || !created {
+		t.Fatalf("first ReserveNew created=%v err=%v", created, err)
+	}
+	inv2, created2, err := s.ReserveNew(ctx, "00", "k1", "h1")
+	if err != nil {
+		t.Fatalf("second ReserveNew: %v", err)
+	}
+	if created2 {
+		t.Error("second ReserveNew reported created=true, want false")
+	}
+	if inv1.ID != inv2.ID || inv1.InvoiceNo != inv2.InvoiceNo {
+		t.Errorf("duplicate returned different invoice %d/%s vs %d/%s", inv1.InvoiceNo, inv1.ID, inv2.InvoiceNo, inv2.ID)
 	}
 }
 

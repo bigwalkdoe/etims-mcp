@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
@@ -9,6 +10,9 @@ import (
 
 	"github.com/bigwalkdoe/etims-mcp/internal/config"
 	"github.com/bigwalkdoe/etims-mcp/internal/driver"
+	"github.com/bigwalkdoe/etims-mcp/internal/driver/simulated"
+	"github.com/bigwalkdoe/etims-mcp/internal/service"
+	"github.com/bigwalkdoe/etims-mcp/internal/store"
 	"github.com/mark3labs/mcp-go/mcp"
 	"github.com/mark3labs/mcp-go/server"
 )
@@ -22,28 +26,26 @@ type InvoicePayload struct {
 	PaymentType    string `json:"payment_type"`
 }
 
-// Server builds the MCP server with a config and optional driver. A nil driver
-// means every fiscal tool fails closed.
-func Server(cfg *config.Config, drv driver.Driver) *server.MCPServer {
+// Server builds the MCP server with a service. A nil service means every fiscal
+// write tool fails closed.
+func Server(cfg *config.Config, svc *service.InvoiceService, drv driver.Driver) *server.MCPServer {
 	s := server.NewMCPServer("etims-mcp", "0.1.0")
 
 	s.AddTool(mcp.NewTool("verify_kra_pin",
-		mcp.WithDescription("Validate a Kenyan KRA PIN (fail-closed until a driver is wired)."),
+		mcp.WithDescription("Validate a Kenyan KRA PIN via the configured driver."),
 		mcp.WithString("kra_pin", mcp.Required(), mcp.Description("11-character KRA PIN, e.g. P051234567X")),
 	), handleVerifyPIN(drv))
 
 	s.AddTool(mcp.NewTool("generate_etims_invoice",
-		mcp.WithDescription("Preview or submit a KRA eTIMS fiscal invoice (fail-closed until a driver is wired)."),
+		mcp.WithDescription("Preview (dry_run=true) or submit (dry_run=false) a KRA eTIMS fiscal tax invoice."),
 		mcp.WithString("payload_json", mcp.Required(), mcp.Description("JSON invoice payload")),
 		mcp.WithBoolean("dry_run", mcp.Description("When true (default), preview only")),
 		mcp.WithString("confirmation_token", mcp.Description("HMAC token returned by dry_run=true")),
-	), handleGenerateInvoice(drv))
+	), handleGenerateInvoice(svc))
 
 	return s
 }
 
-// handleVerifyPIN returns the verify_kra_pin tool handler. A nil driver fails
-// closed with a not-implemented error.
 func handleVerifyPIN(drv driver.Driver) server.ToolHandlerFunc {
 	return func(arguments map[string]interface{}) (*mcp.CallToolResult, error) {
 		pin, ok := arguments["kra_pin"].(string)
@@ -56,7 +58,7 @@ func handleVerifyPIN(drv driver.Driver) server.ToolHandlerFunc {
 		if drv == nil {
 			return mcp.NewToolResultError("verify_kra_pin not implemented: no driver configured"), nil
 		}
-		res, err := drv.VerifyPIN(nil, pin)
+		res, err := drv.VerifyPIN(context.Background(), pin)
 		if err != nil {
 			return mcp.NewToolResultError(fmt.Sprintf("pin verification failed: %v", err)), nil
 		}
@@ -65,37 +67,59 @@ func handleVerifyPIN(drv driver.Driver) server.ToolHandlerFunc {
 	}
 }
 
-// handleGenerateInvoice returns the generate_etims_invoice tool handler.
-func handleGenerateInvoice(drv driver.Driver) server.ToolHandlerFunc {
+func handleGenerateInvoice(svc *service.InvoiceService) server.ToolHandlerFunc {
 	return func(arguments map[string]interface{}) (*mcp.CallToolResult, error) {
+		if svc == nil {
+			return mcp.NewToolResultError("generate_etims_invoice not implemented: no service configured"), nil
+		}
 		raw, ok := arguments["payload_json"].(string)
 		if !ok {
 			return mcp.NewToolResultError("missing required argument: payload_json"), nil
 		}
-		var payload InvoicePayload
-		if err := json.Unmarshal([]byte(raw), &payload); err != nil {
-			return mcp.NewToolResultError(fmt.Sprintf("invalid payload_json: %v", err)), nil
+		dryRun := true
+		if v, ok := arguments["dry_run"].(bool); ok {
+			dryRun = v
 		}
-		if payload.CustomerPIN != "" && !kraPinRegex.MatchString(payload.CustomerPIN) {
-			return mcp.NewToolResultError("invalid customer_pin format"), nil
-		}
+		token, _ := arguments["confirmation_token"].(string)
 
-		dryRun, _ := arguments["dry_run"].(bool)
 		if dryRun {
-			preview := map[string]any{
-				"status":   "DRY_RUN_NOT_IMPLEMENTED",
-				"message":  "tax engine and confirmation guard not yet wired",
-				"received": payload,
+			res, err := svc.Preview(context.Background(), []byte(raw))
+			if err != nil {
+				return mcp.NewToolResultError(err.Error()), nil
 			}
-			out, _ := json.MarshalIndent(preview, "", "  ")
+			out, _ := json.MarshalIndent(res, "", "  ")
 			return mcp.NewToolResultText(string(out)), nil
 		}
 
-		if drv == nil {
-			return mcp.NewToolResultError("generate_etims_invoice not implemented: no driver configured"), nil
+		res, err := svc.Submit(context.Background(), []byte(raw), token)
+		if err != nil {
+			return mcp.NewToolResultError(err.Error()), nil
 		}
-		return mcp.NewToolResultError("invoice submission not implemented: no submission path configured"), nil
+		out, _ := json.MarshalIndent(res, "", "  ")
+		return mcp.NewToolResultText(string(out)), nil
 	}
+}
+
+func newDriver(cfg *config.Config) driver.Driver {
+	switch cfg.Driver {
+	case "simulated":
+		return simulated.New()
+	default:
+		// kra_oscu and digitax are not wired yet (Task 6); fail closed.
+		return nil
+	}
+}
+
+func openStore(cfg *config.Config) store.Store {
+	path := cfg.DBPath
+	if path == "" {
+		path = "etims.db"
+	}
+	st, err := store.Open(context.Background(), path)
+	if err != nil {
+		log.Fatalf("store open error: %v", err)
+	}
+	return st
 }
 
 func main() {
@@ -114,8 +138,12 @@ func main() {
 		log.Fatalf("configuration error: %v", err)
 	}
 
-	// No driver is registered yet in this task; fail closed.
-	s := Server(cfg, nil)
+	drv := newDriver(cfg)
+	st := openStore(cfg)
+	defer st.Close()
+
+	svc := service.New(cfg, drv, st)
+	s := Server(cfg, svc, drv)
 
 	if *useStdio {
 		if err := server.ServeStdio(s); err != nil {

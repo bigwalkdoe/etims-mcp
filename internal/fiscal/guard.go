@@ -36,11 +36,11 @@ func NewGuardWithTTL(secret string, ttl time.Duration) *Guard {
 
 type claims struct {
 	V             int64  `json:"v"`
-	Tool           string `json:"tool"`
-	Driver         string `json:"driver"`
-	Environment    string `json:"env"`
+	Tool          string `json:"tool"`
+	Driver        string `json:"driver"`
+	Environment   string `json:"env"`
 	PayloadSHA256 string `json:"payload_sha256"`
-	Exp            int64  `json:"exp"`
+	Exp           int64  `json:"exp"`
 }
 
 // IssueToken signs a confirmation token for the given context and canonical
@@ -52,11 +52,11 @@ func (g *Guard) IssueToken(tool, driver, env string, canonicalPayload []byte) (s
 	sum := sha256.Sum256(canonicalPayload)
 	c := claims{
 		V:             1,
-		Tool:           tool,
-		Driver:         driver,
-		Environment:    env,
+		Tool:          tool,
+		Driver:        driver,
+		Environment:   env,
 		PayloadSHA256: hex.EncodeToString(sum[:]),
-		Exp:            time.Now().Add(g.ttl).Unix(),
+		Exp:           time.Now().Add(g.ttl).Unix(),
 	}
 	claimsJSON, err := json.Marshal(c)
 	if err != nil {

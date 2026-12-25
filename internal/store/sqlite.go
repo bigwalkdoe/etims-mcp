@@ -26,21 +26,22 @@ var ErrIdempotencyKeyReused = errors.New("idempotency key reused with a differen
 // Invoice is a persisted invoice attempt. InvoiceNo is the per-branch invcNo
 // allocated before submission and is never reused while the row exists.
 type Invoice struct {
-	ID              string
-	BranchID        string
-	IdempotencyKey  string
-	PayloadHash     string
-	InvoiceNo       int64
-	Status          string
-	ReceiptJSON     string
-	Note            string
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
+	ID             string
+	BranchID       string
+	IdempotencyKey string
+	PayloadHash    string
+	InvoiceNo      int64
+	Status         string
+	ReceiptJSON    string
+	Note           string
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
 }
 
 // Store is the persistence contract used by the invoice service.
 type Store interface {
 	Reserve(ctx context.Context, branchID, idempotencyKey, payloadHash string) (*Invoice, error)
+	ReserveNew(ctx context.Context, branchID, idempotencyKey, payloadHash string) (*Invoice, bool, error)
 	GetByIdempotencyKey(ctx context.Context, key string) (*Invoice, error)
 	Finalize(ctx context.Context, id, receiptJSON string) error
 	MarkPending(ctx context.Context, id, reason string) error
@@ -81,18 +82,33 @@ func (s *SQLStore) Close() error { return s.db.Close() }
 // per-branch invoice number and inserts a reserved invoice in one transaction.
 // If the key exists, the existing invoice is returned (and an error if the
 // payload hash differs).
+// Reserve returns the invoice for the idempotency key, allocating a new one if
+// needed. It does not distinguish new from existing; use ReserveNew when the
+// caller must know whether it is the leader for this key.
 func (s *SQLStore) Reserve(ctx context.Context, branchID, idempotencyKey, payloadHash string) (*Invoice, error) {
+	inv, _, err := s.reserve(ctx, branchID, idempotencyKey, payloadHash)
+	return inv, err
+}
+
+// ReserveNew atomically reserves an invoice for the idempotency key. The bool
+// is true only when this call created the reservation; when false, the returned
+// invoice is the existing one and must not be resubmitted.
+func (s *SQLStore) ReserveNew(ctx context.Context, branchID, idempotencyKey, payloadHash string) (*Invoice, bool, error) {
+	return s.reserve(ctx, branchID, idempotencyKey, payloadHash)
+}
+
+func (s *SQLStore) reserve(ctx context.Context, branchID, idempotencyKey, payloadHash string) (*Invoice, bool, error) {
 	now := time.Now().Unix()
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
-		return nil, fmt.Errorf("begin reserve: %w", err)
+		return nil, false, fmt.Errorf("begin reserve: %w", err)
 	}
 	defer func() { _ = tx.Rollback() }()
 
 	if _, err := tx.ExecContext(ctx,
 		`INSERT INTO counter(branch_id, last_invoice_no) VALUES(?, 0) ON CONFLICT(branch_id) DO NOTHING`,
 		branchID); err != nil {
-		return nil, fmt.Errorf("init counter: %w", err)
+		return nil, false, fmt.Errorf("init counter: %w", err)
 	}
 
 	existing, err := scanInvoiceQuery(tx.QueryRowContext(ctx,
@@ -100,24 +116,24 @@ func (s *SQLStore) Reserve(ctx context.Context, branchID, idempotencyKey, payloa
 		 FROM invoices WHERE idempotency_key = ?`, idempotencyKey))
 	if err == nil {
 		if existing.PayloadHash != payloadHash {
-			return nil, ErrIdempotencyKeyReused
+			return nil, false, ErrIdempotencyKeyReused
 		}
 		if err := tx.Commit(); err != nil {
-			return nil, fmt.Errorf("commit existing: %w", err)
+			return nil, false, fmt.Errorf("commit existing: %w", err)
 		}
-		return existing, nil
+		return existing, false, nil
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
-		return nil, fmt.Errorf("lookup invoice: %w", err)
+		return nil, false, fmt.Errorf("lookup invoice: %w", err)
 	}
 
 	var lastNo int64
 	if err := tx.QueryRowContext(ctx, `SELECT last_invoice_no FROM counter WHERE branch_id = ?`, branchID).Scan(&lastNo); err != nil {
-		return nil, fmt.Errorf("read counter: %w", err)
+		return nil, false, fmt.Errorf("read counter: %w", err)
 	}
 	newNo := lastNo + 1
 	if _, err := tx.ExecContext(ctx, `UPDATE counter SET last_invoice_no = ? WHERE branch_id = ?`, newNo, branchID); err != nil {
-		return nil, fmt.Errorf("allocate invoice no: %w", err)
+		return nil, false, fmt.Errorf("allocate invoice no: %w", err)
 	}
 
 	inv := &Invoice{
@@ -134,12 +150,12 @@ func (s *SQLStore) Reserve(ctx context.Context, branchID, idempotencyKey, payloa
 		`INSERT INTO invoices(id, branch_id, idempotency_key, payload_hash, invoice_no, status, created_at, updated_at)
 		 VALUES(?, ?, ?, ?, ?, 'reserved', ?, ?)`,
 		inv.ID, inv.BranchID, inv.IdempotencyKey, inv.PayloadHash, inv.InvoiceNo, inv.CreatedAt.Unix(), inv.UpdatedAt.Unix()); err != nil {
-		return nil, fmt.Errorf("insert invoice: %w", err)
+		return nil, false, fmt.Errorf("insert invoice: %w", err)
 	}
 	if err := tx.Commit(); err != nil {
-		return nil, fmt.Errorf("commit reserve: %w", err)
+		return nil, false, fmt.Errorf("commit reserve: %w", err)
 	}
-	return inv, nil
+	return inv, true, nil
 }
 
 func (s *SQLStore) GetByIdempotencyKey(ctx context.Context, key string) (*Invoice, error) {

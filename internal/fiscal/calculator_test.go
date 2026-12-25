@@ -60,11 +60,11 @@ func TestCalculateSpecExample(t *testing.T) {
 
 func TestCalculateTaxTypes(t *testing.T) {
 	cases := []struct {
-		name      string
-		taxType   string
-		price     string
-		wantBase  string
-		wantVAT   string
+		name     string
+		taxType  string
+		price    string
+		wantBase string
+		wantVAT  string
 	}{
 		{"standard16", "B", "11600", "10000.00", "1600.00"},
 		{"eight", "E", "1080", "1000.00", "80.00"},
@@ -219,7 +219,7 @@ func TestCalculateInvariants(t *testing.T) {
 
 func TestCalculateValidationErrors(t *testing.T) {
 	cases := []struct {
-		name string
+		name  string
 		items []LineInput
 	}{
 		{"empty items", nil},

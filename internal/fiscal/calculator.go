@@ -10,37 +10,37 @@ import (
 // LineInput is a single invoice line. Money and quantity are decoded as json.Number
 // to preserve the exact decimal representation from the client payload.
 type LineInput struct {
-	ItemCode             string      `json:"item_code"`
-	ItemName             string      `json:"item_name"`
-	Quantity             json.Number `json:"quantity"`
-	UnitPriceInclusive   json.Number `json:"unit_price_inclusive"`
-	DiscountRate         json.Number `json:"discount_rate"`
-	TaxType              string      `json:"tax_type"`
+	ItemCode           string      `json:"item_code"`
+	ItemName           string      `json:"item_name"`
+	Quantity           json.Number `json:"quantity"`
+	UnitPriceInclusive json.Number `json:"unit_price_inclusive"`
+	DiscountRate       json.Number `json:"discount_rate"`
+	TaxType            string      `json:"tax_type"`
 }
 
 // LineBreakdown is the exact per-line calculation.
 type LineBreakdown struct {
-	ItemCode           string  `json:"item_code"`
-	ItemName           string  `json:"item_name"`
-	TaxType            string  `json:"tax_type"`
-	GrossAmount        Amount  `json:"gross_amount"`
-	DiscountAmount     Amount  `json:"discount_amount"`
-	SupplyAmount       Amount  `json:"supply_amount"`
-	TaxableBase        Amount  `json:"taxable_base"`
-	VAT                Amount  `json:"vat_amount"`
+	ItemCode       string `json:"item_code"`
+	ItemName       string `json:"item_name"`
+	TaxType        string `json:"tax_type"`
+	GrossAmount    Amount `json:"gross_amount"`
+	DiscountAmount Amount `json:"discount_amount"`
+	SupplyAmount   Amount `json:"supply_amount"`
+	TaxableBase    Amount `json:"taxable_base"`
+	VAT            Amount `json:"vat_amount"`
 }
 
 // Summary aggregates per-type and overall totals.
 type Summary struct {
-	Lines                []LineBreakdown        `json:"lines"`
-	TaxableByType        map[string]Amount      `json:"taxable_by_type"`
-	VATByType            map[string]Amount      `json:"vat_by_type"`
-	TotalGrossAmount     Amount                 `json:"total_gross_amount"`
-	TotalDiscountAmount  Amount                 `json:"total_discount_amount"`
-	TotalSupplyAmount    Amount                 `json:"total_supply_amount"`
-	TotalTaxableBase     Amount                 `json:"total_taxable_base"`
-	TotalVAT             Amount                 `json:"total_vat"`
-	TotalPayable         Amount                 `json:"total_payable"`
+	Lines               []LineBreakdown   `json:"lines"`
+	TaxableByType       map[string]Amount `json:"taxable_by_type"`
+	VATByType           map[string]Amount `json:"vat_by_type"`
+	TotalGrossAmount    Amount            `json:"total_gross_amount"`
+	TotalDiscountAmount Amount            `json:"total_discount_amount"`
+	TotalSupplyAmount   Amount            `json:"total_supply_amount"`
+	TotalTaxableBase    Amount            `json:"total_taxable_base"`
+	TotalVAT            Amount            `json:"total_vat"`
+	TotalPayable        Amount            `json:"total_payable"`
 }
 
 var validTaxTypes = map[string]struct{}{

@@ -7,10 +7,10 @@ import (
 )
 
 const (
-	toolName    = "generate_etims_invoice"
-	driverName  = "simulated"
-	envName     = "sandbox"
-	hmacSecret  = "01234567890123456789012345678901"
+	toolName   = "generate_etims_invoice"
+	driverName = "simulated"
+	envName    = "sandbox"
+	hmacSecret = "01234567890123456789012345678901"
 )
 
 const basePayloadJSON = `{
