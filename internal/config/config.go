@@ -4,7 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"regexp"
 )
+
+var kraPinRe = regexp.MustCompile(`^[AP][0-9]{9}[A-Z]$`)
+
+func validKRAPIN(pin string) bool { return kraPinRe.MatchString(pin) }
 
 // Config holds runtime configuration for etims-mcp.
 type Config struct {
@@ -92,6 +97,9 @@ func (c *Config) Validate() error {
 	}
 	if c.KRAPIN == "" {
 		return errors.New("ETIMS_KRA_PIN is required")
+	}
+	if !validKRAPIN(c.KRAPIN) {
+		return fmt.Errorf("ETIMS_KRA_PIN %q is invalid: expected ^[AP][0-9]{9}[A-Z]$", c.KRAPIN)
 	}
 	if c.BranchID == "" {
 		return errors.New("ETIMS_BRANCH_ID is required")
