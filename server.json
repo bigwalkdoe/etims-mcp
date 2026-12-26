@@ -7,58 +7,58 @@
     "url": "https://github.com/bigwalkdoe/etims-mcp",
     "source": "github"
   },
-  "version": "0.1.3",
+  "version": "0.1.4",
   "packages": [
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.3/etims-mcp_0.1.3_linux_amd64.mcpb",
-      "version": "0.1.3",
-      "fileSha256": "e1f933ea52f93a9c46779158e28ebbbba5507eddb5a996f9ecfe49f79732c925",
+      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.4/etims-mcp_0.1.4_linux_amd64.mcpb",
+      "version": "0.1.4",
+      "fileSha256": "f11c76ef61cd7af4cc7ce2a3cce31794d5976a19f234d29fb78a075190aef1f2",
       "transport": {
         "type": "stdio"
       }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.3/etims-mcp_0.1.3_linux_arm64.mcpb",
-      "version": "0.1.3",
-      "fileSha256": "28cbc7391a6b1a72fd9994c241b7e46ffa66a942d58910f4ca1943b90d81dce1",
+      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.4/etims-mcp_0.1.4_linux_arm64.mcpb",
+      "version": "0.1.4",
+      "fileSha256": "e609e89445b2ef0c918bb36c4b379b2d8b704561c2666ee073ca71c019945c36",
       "transport": {
         "type": "stdio"
       }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.3/etims-mcp_0.1.3_darwin_amd64.mcpb",
-      "version": "0.1.3",
-      "fileSha256": "44ea89122070d080f336faf0710321ffd25d6ded8bec79352d26dee4a56d72a6",
+      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.4/etims-mcp_0.1.4_darwin_amd64.mcpb",
+      "version": "0.1.4",
+      "fileSha256": "e0d4c699d31937132dde8e8f5c8a4fba4f2c3ad9e407a935bb2658abc94c486c",
       "transport": {
         "type": "stdio"
       }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.3/etims-mcp_0.1.3_darwin_arm64.mcpb",
-      "version": "0.1.3",
-      "fileSha256": "8cc38fb97f641fbe24bf6d85a427761e15a260109576a5652ab8704fdf9cd5f0",
+      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.4/etims-mcp_0.1.4_darwin_arm64.mcpb",
+      "version": "0.1.4",
+      "fileSha256": "6926b0eed371402c6dd5f9842e2cf8704e7f74c0a5f2041f53670410e97ecdac",
       "transport": {
         "type": "stdio"
       }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.3/etims-mcp_0.1.3_windows_amd64.mcpb",
-      "version": "0.1.3",
-      "fileSha256": "36ff69d43d7256e325cffdf3010a579420a9abc4b98d8c2b70b5b1ffe6145637",
+      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.4/etims-mcp_0.1.4_windows_amd64.mcpb",
+      "version": "0.1.4",
+      "fileSha256": "106f965a21b4647c9a21a824eb80f02909abe5e0caad5b86dfa7f6b80d63f1eb",
       "transport": {
         "type": "stdio"
       }
     },
     {
       "registryType": "mcpb",
-      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.3/etims-mcp_0.1.3_windows_arm64.mcpb",
-      "version": "0.1.3",
-      "fileSha256": "cc5bd7c00b29c45aa5198b4992f7d7b2b4f8c81b5d4baf2087128c8afd6cbead",
+      "identifier": "https://github.com/bigwalkdoe/etims-mcp/releases/download/v0.1.4/etims-mcp_0.1.4_windows_arm64.mcpb",
+      "version": "0.1.4",
+      "fileSha256": "7ef107f90b234e4a0b33202ace5f3f2d6c7ba8faa26c045d0726b6bcc271f53e",
       "transport": {
         "type": "stdio"
       }
