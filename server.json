@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.bigwalkdoe/etims-mcp",
   "title": "etims-mcp — Safe Kenya eTIMS / GavaConnect invoicing for AI agents",
-  "description": "MCP server for safe Kenya eTIMS / GavaConnect invoicing. Two-phase fiscal writes with dry-run previews, HMAC confirmation tokens, idempotent submission, and read-safe operational tools.",
+  "description": "Safe Kenya eTIMS/GavaConnect invoicing MCP server for AI agents",
   "repository": {
     "url": "https://github.com/bigwalkdoe/etims-mcp",
     "source": "github"
