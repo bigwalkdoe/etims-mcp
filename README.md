@@ -151,4 +151,4 @@ See [SECURITY.md](SECURITY.md). Never commit `.env` files, API keys, HMAC secret
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Released under the Apache License 2.0 (OSI-approved). See [LICENSE](LICENSE).
