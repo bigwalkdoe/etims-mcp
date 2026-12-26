@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.5 - 2026-12-26
+
+- Relicense under Apache-2.0 to meet open-source distribution requirements.
+
 ## v0.1.0 - 2026-12-26
 
 - Initial MCP server for safe Kenya eTIMS / GavaConnect invoicing workflows.
