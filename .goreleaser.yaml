@@ -6,7 +6,10 @@ before:
     - go mod tidy
 
 builds:
-  - env:
+  - id: etims-mcp
+    main: ./cmd/etims-mcp
+    binary: etims-mcp
+    env:
       - CGO_ENABLED=0
     goos:
       - linux
