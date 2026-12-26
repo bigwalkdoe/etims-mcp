@@ -5,7 +5,7 @@
 **Safe Kenya eTIMS / GavaConnect invoicing for AI agents**
 
 [![CI](https://github.com/bigwalkdoe/etims-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/bigwalkdoe/etims-mcp/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/License-Proprietary-blue.svg)](#license)
+[![License](https://img.shields.io/badge/License-Apache-2.0-blue.svg)](LICENSE)
 [![Built With Go](https://img.shields.io/badge/built_with-Go-00ADD8.svg)](https://go.dev)
 [![MCP Compatible](https://img.shields.io/badge/MCP-compatible-8A2BE2.svg)](https://modelcontextprotocol.io)
 
@@ -151,4 +151,4 @@ See [SECURITY.md](SECURITY.md). Never commit `.env` files, API keys, HMAC secret
 
 ## License
 
-Proprietary. See [LICENSE](LICENSE).
+Apache-2.0. See [LICENSE](LICENSE).

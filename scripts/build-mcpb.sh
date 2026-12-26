@@ -56,7 +56,7 @@ build_one() {
   "description": "$DESC",
   "author": { "name": "bigwalkdoe", "url": "https://github.com/bigwalkdoe" },
   "repository": { "type": "git", "url": "$REPO" },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "server": {
     "type": "binary",
     "entry_point": "server/$binname",
